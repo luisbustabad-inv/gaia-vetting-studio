@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use gaia-vetting-studio in research or teaching, please cite it as below."
+title: "gaia-vetting-studio: Interactive 23-Trap Simulator and Offline Forensic Catalog Explorer"
+authors:
+  - family-names: "Bustabad Alonso"
+    given-names: "Luis"
+    orcid: "https://orcid.org/0009-0007-7015-0353"
+version: 1.0.0
+date-released: 2026-12-27
+license: MIT
+repository-code: "https://github.com/luisbustabad-inv/gaia-vetting-studio"
