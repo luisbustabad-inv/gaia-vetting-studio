@@ -1,5 +1,10 @@
 # `gaia-vetting-studio` (`v1.0.0`)
 
+[![Live Demo — GitHub Pages](https://img.shields.io/badge/Live_Demo-GitHub_Pages-2ea44f?logo=github)](https://luisbustabad-inv.github.io/gaia-vetting-studio/)
+[![Tests](https://github.com/luisbustabad-inv/gaia-vetting-studio/actions/workflows/tests.yml/badge.svg)](https://github.com/luisbustabad-inv/gaia-vetting-studio/actions/workflows/tests.yml)
+
+**🌐 Live interactive app / App interactiva en vivo:** **https://luisbustabad-inv.github.io/gaia-vetting-studio/**
+
 Interactive **23-trap light-curve simulator** and **100 % offline HTML5/Canvas forensic CSV explorer** for Gaia DR3/DR4, ZTF DR, and WISE/NEOWISE-R cross-survey catalogs.
 
 - **Zero external CDNs & zero `fetch()` calls** — works both directly via `file://` ([`index.html`](index.html)) and deployed on GitHub Pages.
@@ -22,8 +27,8 @@ Abre [`index.html`](index.html) directamente en cualquier navegador (sin Interne
 
 ## Companion Repositories
 
-- [`luisbustabad-inv/gaia-open-vetting-catalogs`](https://github.com/luisbustabad-inv/gaia-open-vetting-catalogs) — Colors #1–#22 open-data Gaia DR3/DR4 vetting catalogs (all 22 published on Zenodo, `500` offline unit tests).
-- [`luisbustabad-inv/gaia-vetting`](https://github.com/luisbustabad-inv/gaia-vetting) — Reusable offline Python library and `vetting-audit` CLI implementing all empirical anti-trap recipes.
+- [`luisbustabad-inv/gaia-open-vetting-catalogs`](https://github.com/luisbustabad-inv/gaia-open-vetting-catalogs) — Colors #1–#22 open-data Gaia DR3/DR4 vetting catalogs (all 22 published on Zenodo, `538` offline unit tests).
+- [`luisbustabad-inv/gaia-vetting`](https://github.com/luisbustabad-inv/gaia-vetting) — Reusable offline Python library (`v1.1.0`) and `vetting-audit` CLI implementing all empirical anti-trap recipes.
 
 ## License
 
