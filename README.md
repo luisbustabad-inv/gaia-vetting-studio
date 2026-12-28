@@ -20,6 +20,11 @@ python -m gaia_vetting_studio open
 
 Abre [`index.html`](index.html) directamente en cualquier navegador (sin Internet ni servidor) para simular las **23 trampas empíricas** (`Naive` frente a `gaia-vetting`), explorar el espectro de frecuencias con bandas lunares/diurnas sombreadas, medir el deslumbramiento a `585 nm / 860 nm`, o arrastrar cualquier CSV de `gaia-open-vetting-catalogs` para auditarlo en local de forma segura (IDs de 19 dígitos como texto y `"NA"` preservado).
 
+## Companion Repositories
+
+- [`luisbustabad-inv/gaia-open-vetting-catalogs`](https://github.com/luisbustabad-inv/gaia-open-vetting-catalogs) — Colors #1–#22 open-data Gaia DR3/DR4 vetting catalogs (all 22 published on Zenodo, `500` offline unit tests).
+- [`luisbustabad-inv/gaia-vetting`](https://github.com/luisbustabad-inv/gaia-vetting) — Reusable offline Python library and `vetting-audit` CLI implementing all empirical anti-trap recipes.
+
 ## License
 
 MIT — Bustabad Alonso, Luis (`ORCID: 0009-0007-7015-0353`).
