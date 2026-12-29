@@ -4,17 +4,21 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 import webbrowser
 from pathlib import Path
 
 from .simulator import compare_naive_vs_vetted, list_presets, simulate_glare_scenario
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-INDEX_HTML = REPO_ROOT / "index.html"
+INDEX_HTML = Path(__file__).resolve().with_name("index.html")
+if not INDEX_HTML.is_file() and (INDEX_HTML.parents[1] / "gaia_vetting_studio" / "simulator.py").is_file():
+    root = INDEX_HTML.parents[1]
+    if (root / "pyproject.toml").is_file():
+        INDEX_HTML = root / "index.html"
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="gaia-vetting-studio: 23-trap simulator & offline HTML5 explorer.")
+    parser = argparse.ArgumentParser(description="gaia-vetting-studio: 7 synthetic scenarios, 23-trap atlas & offline HTML5 explorer.")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("list-traps", help="List all 23 empirically documented survey traps.")
@@ -47,6 +51,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.json:
             print(json.dumps(res.to_dict(), indent=2))
         else:
+            print("Synthetic demonstration. The scenario and injected parameters guide the diagnostics.")
             print(f"Scenario: {res.scenario} (seed={res.seed}, n={res.n_points})")
             print(f"  Naive:  {res.naive_verdict} -> {res.naive_flags}")
             print(f"  Vetted: {res.vetted_verdict} -> {res.vetted_flags}")
@@ -58,7 +63,12 @@ def main(argv: list[str] | None = None) -> int:
         ), indent=2))
         return 0
     if args.cmd == "open":
-        webbrowser.open(INDEX_HTML.resolve().as_uri())
-        print(f"Opened {INDEX_HTML}")
+        if not INDEX_HTML.is_file():
+            print(f"Studio HTML missing: {INDEX_HTML}", file=sys.stderr)
+            return 1
+        if not webbrowser.open(INDEX_HTML.resolve().as_uri()):
+            print(f"Please open {INDEX_HTML} manually", file=sys.stderr)
+            return 1
+        print(f"Browser launch requested for {INDEX_HTML}")
         return 0
     return 1

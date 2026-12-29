@@ -110,7 +110,7 @@ def test_naive_vs_vetted_clean_eb_survives() -> None:
     assert res.naive_verdict == "TRUE_POSITIVE"
     assert res.metrics["is_lunar_diurnal_alias"] is False
     assert res.metrics["bls_valid"] is True
-    assert res.vetted_verdict == "VERIFIED_CLEAN_ECLIPSER"
+    assert res.vetted_verdict == "INJECTED_CANDIDATE_PASSES_BLS_CHECKS"
 
 
 def test_simulation_result_json_strict() -> None:
@@ -175,7 +175,7 @@ def test_index_html_has_rfc4180_parser_mulberry32_and_pagination() -> None:
     assert "pageSize: 50" in txt
     assert "Trap #23" in txt or "[23," in txt
     assert 'v === "NA"' in txt
-    assert '!/^\\d{15,20}$/.test(s)' in txt
+    assert '!/^\\d{1,19}$/.test(s)' in txt
 
 
 def test_index_html_all_23_traps_embedded() -> None:

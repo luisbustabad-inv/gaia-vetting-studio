@@ -1,7 +1,6 @@
-"""Deterministic 23-trap synthetic light-curve & binary-glare simulator for ``gaia-vetting-studio``.
+"""Seven-scenario synthetic light-curve & binary-glare simulator for ``gaia-vetting-studio``.
 
-Uses ``gaia_vetting`` as its core astrophysics and anti-trap engine with Astropy IERS
-auto-download strictly disabled so every simulation runs 100% offline.
+Uses ``gaia_vetting`` as its core astrophysics and anti-trap engine. No time-scale conversion is needed.
 
 Author: Bustabad Alonso, Luis (ORCID: 0009-0007-7015-0353)
 """
@@ -14,10 +13,6 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
-from astropy.utils import iers
-
-iers.conf.auto_download = False
-iers.conf.auto_max_age = None
 
 from gaia_vetting import (
     SYNODIC_MONTH_D,
@@ -65,7 +60,7 @@ ALL_STUDIO_TRAPS: tuple[TrapPreset, ...] = tuple(
         slug="trap_23",
         title="ORBITAL_M1 prior fluxratio_lower, missing SB1 wobble & ZAMS glare floor",
         surveys=("Gaia DR4", "ZTF DR", "NEOWISE-R"),
-        short_description="1,891 ORBITAL_M1 rows with NaN fluxratio yet prior lower>0.05 (incl. Gaia-BH5); 1-sigma CI Gaia-BH8",
+        short_description="C023: 1,891 ORBITAL_M1 rows with m2_lower ≥ 1.2 solar masses, missing fluxratio and fluxratio_lower > 0.05, including Gaia-BH5.",
         recommended_fix="Never veto on NaN fluxratio; require SNR>=3 & F>0.05; enforce ZAMS(m1_lower) floor & SB1 wobble check",
     ),
 )
@@ -89,7 +84,7 @@ class SimulationResult:
 
 
 def list_presets() -> list[TrapPreset]:
-    """Return all 23 trap presets (Traps #1–#22 from ``gaia_vetting`` + #23 from Color #23)."""
+    """Return all 23 trap presets (Traps #1–#22 from ``gaia_vetting`` + #23 is a Studio example)."""
     return list(ALL_STUDIO_TRAPS)
 
 
@@ -107,13 +102,25 @@ def simulate_light_curve(
     *,
     n_epochs: int = 120,
     baseline_d: float = 1000.0,
-    period_d: float = 1.0726,
+    period_d: float | None = None,
     depth_mag: float = 0.45,
     oid_offset_mag: float = 0.45,
     glint_mag: float = 2.8,
     seed: int = 42,
 ) -> tuple[pd.DataFrame, dict[str, Any]]:
     """Generate a deterministic synthetic ZTF-like light curve demonstrating survey traps."""
+    sc = scenario.strip().lower()
+    if sc not in {"clean_eb", "faint_limit_bias", "single_frame_glint", "oid_offset",
+                  "lunar_beat", "dither_dropout", "sparse_chance_dip"}:
+        raise ValueError(f"Unknown scenario: {scenario!r}")
+    if period_d is None:
+        period_d = 0.6137 if sc == "clean_eb" else 1.0726
+    for name, val in (("period_d", period_d), ("baseline_d", baseline_d), ("depth_mag", depth_mag)):
+        if not math.isfinite(val) or val <= 0:
+            raise ValueError(f"{name} must be finite and positive")
+    minimum = 10 if sc == "oid_offset" else 5
+    if not isinstance(n_epochs, (int, np.integer)) or n_epochs < minimum:
+        raise ValueError(f"n_epochs must be an integer >= {minimum} for {sc}")
     rng = np.random.default_rng(int(seed) & 0xFFFFFFFF)
     t = 58400.0 + np.sort(rng.uniform(0.0, float(baseline_d), int(n_epochs)))
     mag = np.full(len(t), 18.2, dtype=np.float64)
@@ -122,7 +129,6 @@ def simulate_light_curve(
     band = np.full(len(t), "zg", dtype=object)
     catflags = np.zeros(len(t), dtype=np.int64)
 
-    sc = scenario.strip().lower()
     if sc == "faint_limit_bias":
         # Trap #1: bright scatter tail (< -0.04 mag) has artificially tiny magerr.
         noise = rng.normal(0.0, 0.14, len(t))
@@ -154,13 +160,14 @@ def simulate_light_curve(
     elif sc == "sparse_chance_dip":
         # Trap #18: 3 isolated random dips across 1000 d.
         mag += rng.normal(0.0, 0.03, len(t))
-        for idx in (12, 49, 91):
+        indices = (12, 49, 91) if n_epochs >= 92 else (0, n_epochs // 2, n_epochs - 1)
+        for idx in indices:
             if idx < len(t):
                 mag[idx] += float(depth_mag)
     elif sc == "clean_eb":
         # True eclipsing binary (clean periodic narrow dips with no flat core).
         mag += rng.normal(0.0, 0.02, len(t))
-        p_eb = 0.6137 if abs(period_d - 1.0726) < 0.005 else float(period_d)
+        p_eb = float(period_d)
         period_d = p_eb
         ph = ((t - t[0] + 0.5 * p_eb) % p_eb) / p_eb - 0.5
         in_e = np.abs(ph) < 0.055
@@ -184,10 +191,11 @@ def compare_naive_vs_vetted(
     *,
     seed: int = 42,
     n_epochs: int = 120,
-    period_d: float = 1.0726,
+    period_d: float | None = None,
     depth_mag: float = 0.45,
 ) -> SimulationResult:
     """Compare Naive pipeline flags against ``gaia-vetting`` anti-trap diagnostics."""
+    scenario = scenario.strip().lower()
     df, meta = simulate_light_curve(scenario, n_epochs=n_epochs, period_d=period_d, depth_mag=depth_mag, seed=seed)
     t = df["mjd"].to_numpy(dtype=np.float64)
     y_raw = df["mag"].to_numpy(dtype=np.float64) - float(np.median(df["mag"]))
@@ -213,11 +221,12 @@ def compare_naive_vs_vetted(
     vetted_flags: list[str] = []
     if max_oid_off >= 0.10:
         vetted_flags.append(f"TRAP03_OID_OFFSET_REMOVED({max_oid_off:.2f}mag)")
-    if raw_chi2 >= 3.0 and chi2_trim < 3.0:
+    if max_oid_off < 0.10 and raw_chi2 >= 3.0 and chi2_trim < 3.0:
         vetted_flags.append(f"TRAP01_02_RAW_ONLY_GLINT_OR_BIAS(trim={chi2_trim:.2f})")
     if is_al and scenario == "lunar_beat":
         vetted_flags.append("TRAP14_15_LUNAR_DIURNAL_BEAT_MASKED")
 
+    p_res = None
     bls_info: dict[str, Any] = {}
     if scenario in ("dither_dropout", "sparse_chance_dip", "clean_eb"):
         ph = ((t_al - float(t_al[0])) / meta["period_d"] + 0.5) % 1.0 - 0.5
@@ -241,13 +250,13 @@ def compare_naive_vs_vetted(
             p_res = compute_sparse_dip_permutation_pvalue(t_al, y_al, e_fl, dep_mag=depth_mag, dur_d=0.10, n_nights_obs=3, n_trials=60, seed=seed)
             vetted_flags.append(f"TRAP18_PERM_P={p_res['p_est']:.3f}")
 
-    if scenario == "clean_eb" and bls_info.get("valid", False):
-        vetted_verdict = "VERIFIED_CLEAN_ECLIPSER"
+    if bls_info.get("valid", False):
+        vetted_verdict = "INJECTED_CANDIDATE_PASSES_BLS_CHECKS"
     elif chi2_trim < 3.0 and (scenario in ("faint_limit_bias", "single_frame_glint", "oid_offset")):
         vetted_verdict = "CLEANLY_REJECTED_ARTIFACT"
     elif is_al and scenario == "lunar_beat":
         vetted_verdict = "CLEANLY_REJECTED_ALIAS"
-    elif (not bls_info.get("valid", True)) or scenario in ("dither_dropout", "sparse_chance_dip"):
+    elif not bls_info.get("valid", True):
         vetted_verdict = "CLEANLY_REJECTED_FALSE_DIP"
     else:
         vetted_verdict = "REVIEW_REQUIRED"
@@ -261,6 +270,8 @@ def compare_naive_vs_vetted(
         naive_verdict=naive_verdict,
         vetted_verdict=vetted_verdict,
         metrics={
+            "mode": "synthetic_scenario_known",
+            "permutation": p_res,
             "raw_chi2_red": raw_chi2,
             "trimmed_chi2_red": chi2_trim,
             "max_oid_offset_mag": max_oid_off,

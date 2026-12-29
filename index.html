@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Gaia Vetting Studio — 23-Trap Simulator &amp; Forensic Catalog Explorer</title>
+<title>Gaia Vetting Studio — 7 scenarios, 23-trap atlas &amp; CSV explorer</title>
 <style>
   :root {
     --bg: #0c1118;
@@ -139,8 +139,8 @@
 <body>
 <header>
   <div class="brand">
-    <h1>Gaia Vetting Studio <span class="badge b-info">v1.0.0 · Offline</span></h1>
-    <p>23-Trap Cross-Survey Simulator &amp; Forensic CSV Explorer · Bustabad Alonso, Luis (ORCID 0009-0007-7015-0353)</p>
+    <h1>Gaia Vetting Studio <span class="badge b-info">v1.0.0 · Review build</span></h1>
+    <p>7 synthetic scenarios · 23-trap atlas · Offline CSV explorer · Bustabad Alonso, Luis (ORCID 0009-0007-7015-0353)</p>
   </div>
   <div class="tabs">
     <button class="tab-btn active" data-tab="sim">1. Trap Simulator</button>
@@ -174,7 +174,7 @@
         </div>
         <div class="ctrl">
           <label><span>Period (days)</span><span id="lblPeriod" class="mono">1.0726</span></label>
-          <input id="simPeriod" type="range" min="0.15" max="15.0" step="0.005" value="1.0726">
+          <input id="simPeriod" type="range" min="0.15" max="15.0" step="0.0001" value="1.0726">
         </div>
         <div class="ctrl">
           <label><span>Depth / Offset (mag)</span><span id="lblDepth" class="mono">0.45</span></label>
@@ -211,11 +211,12 @@
         </div>
 
         <div class="card">
-          <h2>Frequency Spectrum &amp; Shaded Lunar / Diurnal Beat Zones (0–3.2 c/d)</h2>
+          <h2>Weighted Lomb–Scargle · aligned measurements</h2>
           <canvas id="cvFreq" class="tall"></canvas>
           <p style="margin:6px 0 0;font-size:0.76rem;color:var(--muted);">
-            Shaded red bands mark exact solar/sidereal harmonics (0.5, 1.0, 1.5, 2.0, 3.0 c/d) and amber bands mark
-            <code>k ± m / 29.53 d</code> fortnightly lunar-diurnal beat aliases (Traps #4, #12, #14, #15).
+            Shading follows the Python alias mask. The strongest grid point is descriptive.
+            Harmonics, sampling aliases and the 100-day window can shift the peak.
+            This demo does not perform a BLS search or a permutation test.
           </p>
         </div>
       </div>
@@ -226,16 +227,18 @@
   <section id="tab-exp" class="tab-pane">
     <div class="card">
       <h2>Local Catalog CSV Forensic Explorer (100% In-Browser · Zero Upload · 19-Digit Safe)</h2>
-      <div id="dropzone" class="dropzone">
-        <strong>Drop any Gaia vetting CSV here</strong> or click to browse (e.g., <code>color21_dr4_bh_master.csv</code>, <code>color23_dr4_nss_remnants_master.csv</code>).<br>
-        <span style="font-size:0.76rem;color:var(--muted);">RFC-4180 parser keeps 19-digit <code>source_id</code> strictly as JS <code>string</code> and preserves <code>"NA"</code> Classical Nova types (Trap #13).</span>
+      <div id="dropzone" class="dropzone" role="button" tabindex="0">
+        <strong>Drop any Gaia vetting CSV here</strong> or click to browse (e.g., <code>color21_dr4_bh_master.csv</code>, <code>color22_dr4_microlensing_master.csv</code>).<br>
+        <span style="font-size:0.76rem;color:var(--muted);">CSV reader keeps 19-digit <code>source_id</code> strictly as JS <code>string</code> and preserves <code>"NA"</code> Classical Nova types (Trap #13).</span>
         <input id="csvInput" type="file" accept=".csv,text/csv" style="display:none">
       </div>
+      <div id="fileStatus" role="status" style="margin:8px 0;font-size:0.83rem;"></div>
       <div id="expStats" class="kpi-row"></div>
       <canvas id="cvBuckets" class="small" style="display:none;margin-bottom:12px;"></canvas>
       <div id="expControls" style="display:none;margin-bottom:10px;display:none;gap:8px;flex-wrap:wrap;align-items:center;">
         <input id="expSearch" type="text" placeholder="Search source_id, name, reason..." style="min-width:240px;">
         <select id="expBucket"><option value="">All buckets</option></select>
+        <select id="colPage" aria-label="Visible column block"></select>
         <span id="expHygiene" style="font-size:0.78rem;"></span>
       </div>
       <div class="tbl-wrap" id="expTableWrap" style="display:none;">
@@ -286,11 +289,11 @@ const TRAPS = [
   [16,"Hierarchical triples & 860 nm glare","Gaia/ZTF","113 triples + 121 glare vetoes","Compare P_Gaia vs ZTF + Planck 860 nm glare"],
   [17,"Inverted-duty-cycle BLS & 85 s dropouts","ZTF DR","220 fake boxes vetoed","dur/P<=0.20, n_in/N<=0.25, <4 min reversion"],
   [18,"Sparse multi-night chance dip alignment","ZTF DR","182 C15 + 179 C20 rejected","Zero-flat-core permutation null test (Phipson-Smyth)"],
-  [19,"Hidden REJECTED/SB2 comments & vari_eb","Gaia DR4","87 REJECTED + 32 SB2 + 21 vari_eb","Join gaia_exoplanet_candidates.comments + vari_eb"],
-  [20,"LPV/glare/WISE-sat/e->0.99 & UTF-8 mojibake","Gaia/WISE","8 impostors incl. Gaia-BH15","UTF-8 decode, W1<7 guard, F2/F1>=1 (3 if M_G<0)"],
+  [19,"Hidden REJECTED/SB2 comments & vari_eb","Gaia DR4","87 REJECTED and 32 other marks. 21 vari_eb rows overlap 4 comment flags.","Join gaia_exoplanet_candidates.comments + vari_eb"],
+  [20,"LPV/glare/WISE-sat/e->0.99 & UTF-8 mojibake","Gaia/WISE","8 impostors. Gaia-BH15 is among 20 needing spectra.","UTF-8 decode, W1<7 guard, F2/F1>=1 (3 if M_G<0)"],
   [21,"SNAD ZTF 'mjd' = HMJD_UTC double-Roemer","ZTF DR","260 s median / <=492 s offset","Subtract helio LTT (UTC) + add bary LTT (TDB)"],
   [22,"Mixed epochs, orphan ID, 1-ULP pi_E & theta_E","Gaia DR4","960/1,150 pinned pi_E","Rescue all_source_*; err>=1e-6; Holl+23 chi2<=25"],
-  [23,"ORBITAL_M1 NaN fluxratio, SB1 wobble & ZAMS","Gaia DR4","1,891 prior-only rows incl. BH5","Never veto NaN; SNR>=3; ZAMS floor; wobble check"]
+  [23,"ORBITAL_M1 NaN fluxratio, SB1 wobble & ZAMS","Gaia DR4","C023: 1,891 ORBITAL_M1 rows with m2_lower ≥ 1.2 solar masses, missing fluxratio and fluxratio_lower > 0.05, including Gaia-BH5.","Never veto NaN; SNR>=3; ZAMS floor; wobble check"]
 ];
 
 // Theme toggle with safe localStorage wrapper
@@ -337,17 +340,15 @@ function median(arr) {
   return s.length % 2 ? s[m] : 0.5 * (s[m - 1] + s[m]);
 }
 function isLunarAliasFreq(f) {
-  const fsyn = 1.0 / 29.530588;
-  const mults = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0];
-  for (const k of mults) {
-    if (Math.abs(f - k) <= 0.025 || Math.abs(f - k * 1.002738) <= 0.025) return true;
+  const syn = 1 / 29.530588, sid = 1.002737909350795;
+  for (const k of [1/6, .2, .25, 1/3, .5, 2/3, 1, 4/3, 1.5, 5/3, 2, 2.5, 3, 10/3, 4, 5, 6, 7, 8, 9, 10]) {
+    const tol = k >= 4 ? .008 : .015;
+    if (Math.abs(f-k) <= tol || Math.abs(f-k*sid) <= tol) return true;
   }
-  for (let k = 1; k <= 3; k++) {
-    for (let m = 1; m <= 2; m++) {
-      if (Math.abs(f - (k - m * fsyn)) <= 0.012 || Math.abs(f - (k + m * fsyn)) <= 0.012) return true;
-    }
+  for (let k=1; k<=10; k++) for (const m of [1,2]) for (const base of [k,k*sid]) {
+    if (Math.abs(f-(base-m*syn)) <= .008 || Math.abs(f-(base+m*syn)) <= .008) return true;
   }
-  return false;
+  return [3,4].some(m=>[1,sid].some(k=>Math.abs(f-(k-m*syn)) <= .008));
 }
 
 // Planck glare math
@@ -429,7 +430,27 @@ function drawPlot(cv, pts, title, opts) {
   ctx.fillText(opts && opts.xlabel ? opts.xlabel : "Time (days)", w / 2 - 28, h - 8);
 }
 
-function drawFreqChart(cv, periodD) {
+function studioPeriodogram(pts, maxF) {
+  const weights=pts.map(p=>1/(p.e*p.e));
+  const sw=weights.reduce((a,b)=>a+b,0);
+  const mean=pts.reduce((a,p,i)=>a+weights[i]*p.y,0)/sw;
+  const yy=pts.reduce((a,p,i)=>a+weights[i]*(p.y-mean)**2,0);
+  const power=[0], step=0.0025;
+  for (let k=1; k<=Math.ceil(maxF/step); k++) {
+    const omega=2*Math.PI*k*step;
+    let u=0,v=0,cc=0,ss=0,cs=0,yc=0,ys=0;
+    for (let i=0; i<pts.length; i++) {
+      const w=weights[i], a=omega*(pts[i].x-pts[0].x);
+      const c=Math.cos(a), s=Math.sin(a), r=w*(pts[i].y-mean);
+      u+=w*c; v+=w*s; cc+=w*c*c; ss+=w*s*s; cs+=w*c*s; yc+=r*c; ys+=r*s;
+    }
+    cc-=u*u/sw; ss-=v*v/sw; cs-=u*v/sw;
+    const det=cc*ss-cs*cs;
+    power.push(det>0 && yy>0 ? (ss*yc*yc+cc*ys*ys-2*cs*yc*ys)/(det*yy) : 0);
+  }
+  return {power, step};
+}
+function drawFreqChart(cv, periodD, pts) {
   const dpr = window.devicePixelRatio || 1;
   const w = cv.clientWidth || 700, h = cv.clientHeight || 220;
   cv.width = w * dpr; cv.height = h * dpr;
@@ -444,51 +465,29 @@ function drawFreqChart(cv, periodD) {
 
   const padL = 40, padR = 16, padT = 18, padB = 28;
   const pw = w - padL - padR, ph = h - padT - padB;
-  const fmax = 3.2;
-  const fx = f => padL + (f / fmax) * pw;
-
-  // Shaded lunar beats (amber) & diurnal harmonics (red)
-  const fsyn = 1.0 / 29.530588;
-  ctx.fillStyle = "rgba(245,166,35,0.20)";
-  for (let k = 1; k <= 3; k++) {
-    for (let m = 1; m <= 2; m++) {
-      for (const sgn of [-1, 1]) {
-        const fc = k + sgn * m * fsyn;
-        if (fc > 0 && fc < fmax) ctx.fillRect(fx(fc - 0.015), padT, Math.max(2, fx(0.03) - fx(0)), ph);
-      }
-    }
-  }
-  ctx.fillStyle = "rgba(242,92,84,0.24)";
-  for (const k of [0.5, 1.0, 1.5, 2.0, 2.5, 3.0]) {
-    ctx.fillRect(fx(k - 0.025), padT, Math.max(3, fx(0.05) - fx(0)), ph);
-  }
-
-  // Simulated spectrum spike at 1/periodD
-  const f0 = 1.0 / Math.max(0.05, periodD);
-  ctx.beginPath();
-  ctx.strokeStyle = colAcc;
-  ctx.lineWidth = 1.8;
-  for (let i = 0; i <= 260; i++) {
-    const f = (i / 260) * fmax;
-    const base = 0.08 + 0.05 * Math.sin(f * 17.0) ** 2;
-    const pk = 0.85 * Math.exp(-Math.pow((f - f0) / 0.035, 2));
-    const alias = 0.45 * Math.exp(-Math.pow((f - Math.abs(f0 - 1.0)) / 0.035, 2));
-    const pwr = Math.min(1.0, base + pk + (f0 > 0.15 ? alias : 0));
-    const x = fx(f), y = padT + (1 - pwr) * ph;
-    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  const fmax = Math.max(3.2, Math.ceil(1.05/periodD));
+  const fx = f => padL + (f/fmax)*pw;
+  const {power,step}=studioPeriodogram(pts,fmax);
+  const f0=power.indexOf(Math.max(...power))*step;
+  ctx.fillStyle="rgba(245,166,35,0.17)";
+  for (let i=0; i<pw; i++) if (isLunarAliasFreq((i+.5)*fmax/pw)) ctx.fillRect(padL+i,padT,1,ph);
+  ctx.strokeStyle=colAcc; ctx.lineWidth=1.6; ctx.beginPath();
+  for(let i=0;i<power.length;i++){
+    const x=fx(i*step),y=padT+(1-power[i])*ph;
+    if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
   }
   ctx.stroke();
 
   ctx.strokeStyle = colGrid; ctx.lineWidth = 1;
   ctx.strokeRect(padL, padT, pw, ph);
   ctx.fillStyle = colTxt; ctx.font = "10px sans-serif";
-  for (let k = 0; k <= 3; k += 0.5) {
+  for (let k = 0; k <= fmax; k += fmax>4 || w<410 ? 1 : .5) {
     ctx.fillText(k.toFixed(1), fx(k) - 6, h - 10);
   }
-  const fLabel = f0.toFixed(3) + " c/d " + (isLunarAliasFreq(f0) ? "(MASKED ALIAS)" : "(CLEAN)");
+  const fLabel = f0.toFixed(3) + " c/d " + (isLunarAliasFreq(f0) ? "(in mask)" : "(outside mask)");
   ctx.fillStyle = isLunarAliasFreq(f0) ? colBad : cs.getPropertyValue("--ok").trim();
   ctx.font = "bold 11px sans-serif";
-  ctx.fillText("Peak f = " + fLabel, padL + 8, padT + 14);
+  ctx.fillText("Grid peak " + fLabel, padL + 6, padT - 4, pw - 8);
 }
 
 function renderSimulator() {
@@ -497,18 +496,21 @@ function renderSimulator() {
   const per = Number(document.getElementById("simPeriod").value);
   const dep = Number(document.getElementById("simDepth").value);
   document.getElementById("lblSeed").textContent = seed;
-  document.getElementById("lblPeriod").textContent = per.toFixed(4);
+  document.getElementById("simPeriod").disabled = sc !== "clean_eb";
+  document.getElementById("lblPeriod").textContent = sc==="lunar_beat" ? "1.0726 fixed" : sc==="clean_eb" ? per.toFixed(4) : "n/a";
+  document.getElementById("simDepth").disabled = ["lunar_beat","single_frame_glint","faint_limit_bias"].includes(sc);
   document.getElementById("lblDepth").textContent = dep.toFixed(2);
 
   const rng = mulberry32(seed);
   const N = 110;
   const rawPts = [];
   for (let i = 0; i < N; i++) {
-    const t = i * (100.0 / N) + rng() * 0.4;
+    let t = i * (100.0 / N) + rng() * 0.4;
+    if (sc === "dither_dropout" && (i === 36 || i === 76)) t = rawPts[i-1].x + 85/86400;
     let mag = 18.2, e = 0.04, oid = 1, bad = false;
     if (sc === "faint_limit_bias") {
       const z = randn(rng) * 0.14;
-      mag = 19.6 + z; e = z < 0 ? 0.025 : 0.14; if (z < -0.15) bad = true;
+      mag = 19.6 + z; e = z < -0.04 ? 0.025 : 0.14; if (z < -0.15) bad = true;
     } else if (sc === "single_frame_glint") {
       mag += randn(rng) * 0.035;
       if (i === 54) { mag -= 2.2; bad = true; }
@@ -520,7 +522,7 @@ function renderSimulator() {
       mag += randn(rng) * 0.03 + 0.18 * Math.sin(2 * Math.PI * t / pL);
     } else if (sc === "dither_dropout") {
       mag += randn(rng) * 0.03;
-      if (i === 35 || i === 75) { mag += dep + 0.35; bad = true; }
+      if (i === 35 || i === 75) { mag += dep; bad = true; }
     } else if (sc === "sparse_chance_dip") {
       mag += randn(rng) * 0.03;
       if (i === 14 || i === 51 || i === 88) { mag += dep; bad = true; }
@@ -550,23 +552,25 @@ function renderSimulator() {
 
   drawPlot(document.getElementById("cvRaw"), rawPts, "Raw ZTF-like (mag, inverted)", { invertY: true });
   drawPlot(document.getElementById("cvVet"), vetPts, "Per-OID Aligned + Floored (Δmag)", { invertY: true, ok: sc === "clean_eb" });
-  const effP = sc === "lunar_beat" ? 1.0726 : per;
-  drawFreqChart(document.getElementById("cvFreq"), effP);
+  const effP = sc === "lunar_beat" ? 1.0726 : sc === "clean_eb" ? per : 1;
+  drawFreqChart(document.getElementById("cvFreq"), effP, vetPts);
 
   const isAl = isLunarAliasFreq(1.0 / effP);
-  const nAlert = rawChi2 >= 3.0 || sc === "lunar_beat" || sc === "sparse_chance_dip" || sc === "dither_dropout";
+  const nAlert = rawChi2 >= 3.0;
   document.getElementById("naiveCard").innerHTML =
-    `<div class="lbl">Naive Pipeline</div><div class="val" style="font-size:1rem;">${nAlert ? '<span class="badge b-bad">ALERT FIRED</span>' : '<span class="badge b-ok">QUIESCENT</span>'}</div>` +
-    `<div class="mono" style="margin-top:4px;">raw χ²_red = ${rawChi2.toFixed(2)}</div>`;
+    `<div class="lbl">Raw scatter diagnostic</div><div class="val" style="font-size:1rem;">${nAlert ? '<span class="badge b-bad">ALERT FIRED</span>' : '<span class="badge b-ok">QUIESCENT</span>'}</div>` +
+    `<div class="mono" style="margin-top:4px;">mean raw χ² = ${rawChi2.toFixed(2)}</div>`;
 
-  let vBadge = '<span class="badge b-ok">ARTIFACT REJECTED</span>';
-  if (sc === "clean_eb") vBadge = '<span class="badge b-ok">VERIFIED ECLIPSER</span>';
-  else if (sc === "lunar_beat" && isAl) vBadge = '<span class="badge b-warn">ALIAS MASKED</span>';
-  else if (sc === "dither_dropout") vBadge = '<span class="badge b-warn">TRAP #17 VETO</span>';
-  else if (sc === "sparse_chance_dip") vBadge = '<span class="badge b-warn">TRAP #18 PERM VETO</span>';
+  const pairs = vetPts.filter((p,i)=> i+1<vetPts.length && p.y>4*p.e &&
+    vetPts[i+1].x>p.x && (vetPts[i+1].x-p.x)*86400<=120 && vetPts[i+1].y<.10).length;
+  const hasP = sc === "lunar_beat" || sc === "clean_eb";
+  const label = trimChi2>=3 ? "SCATTER ABOVE 3" : "SCATTER BELOW 3";
+  const note = sc==="dither_dropout" ? ("Pairs within 120 s: "+pairs) :
+    sc==="sparse_chance_dip" ? "Permutation p-value not computed" :
+    hasP ? "Input period in alias mask: "+isAl : "No injected period";
   document.getElementById("vettedCard").innerHTML =
-    `<div class="lbl">gaia-vetting Pipeline</div><div class="val" style="font-size:1rem;">${vBadge}</div>` +
-    `<div class="mono" style="margin-top:4px;">trim χ²_red = ${trimChi2.toFixed(2)} · alias=${isAl}</div>`;
+    '<div class="lbl">Aligned scatter · illustrative simulation</div><div class="val" style="font-size:1rem;"><span class="badge b-info">'+label+'</span></div>'+
+    '<div class="mono" style="margin-top:4px;">trimmed score = '+trimChi2.toFixed(2)+' · '+note+'</div>';
 
   // Glare gauge
   const mg0 = Number(document.getElementById("glMg0").value);
@@ -576,8 +580,10 @@ function renderSimulator() {
   document.getElementById("lblBprp").textContent = bprp.toFixed(2);
   document.getElementById("lblM2").textContent = m2v.toFixed(1);
 
-  const teff1 = interp1(bprp, [-0.6,-0.3,0.0,0.4,0.82,1.2,1.75,2.8], [34000,21000,9900,7100,5772,4800,3950,3180]);
-  const bcG = interp1(teff1, [2500,3500,4500,5772,7500,10000,15000,30000], [-2.9,-1.15,-0.32,-0.07,0.06,-0.25,-1.05,-2.85]);
+  // Same temperature, bolometric-correction grids and hot-subdwarf rule as gaia-vetting 1.0.0.
+  const hot = mg0>=1.5 && mg0<=6.5 && bprp<=-0.15;
+  const teff1 = hot ? (bprp<=-0.35 ? 28000 : 24000) : interp1(bprp, [-0.60, -0.45, -0.30, -0.15, 0.00, 0.20, 0.40, 0.60, 0.82, 1.00, 1.20, 1.45, 1.75, 2.20, 2.80, 3.60, 5.00], [34000.0, 28000.0, 21000.0, 14500.0, 9900.0, 8250.0, 7100.0, 6400.0, 5772.0, 5280.0, 4800.0, 4350.0, 3950.0, 3550.0, 3180.0, 2850.0, 2500.0]);
+  const bcG = interp1(teff1, [2500.0, 3000.0, 3500.0, 4000.0, 4500.0, 5000.0, 5772.0, 6500.0, 7500.0, 10000.0, 15000.0, 22000.0, 30000.0, 40000.0], [-2.90, -1.95, -1.15, -0.62, -0.32, -0.15, -0.07, 0.02, 0.06, -0.25, -1.05, -1.95, -2.85, -3.65]);
   const l1 = Math.pow(10, -0.4 * (mg0 + bcG - 4.74));
   const r1 = Math.sqrt(Math.max(l1, 1e-10)) * Math.pow(5772 / teff1, 2);
   const c2 = msParams(m2v);
@@ -599,33 +605,39 @@ function renderSimulator() {
   document.getElementById(id).addEventListener("input", renderSimulator);
 });
 
-// RFC-4180 CSV parser (preserves "NA" and 19-digit IDs strictly as JS strings!)
+// Comma-delimited UTF-8 data with optional BOM, quoted fields and embedded newlines.
 function parseCSV(text) {
   const rows = [];
-  let row = [], cur = "", inQ = false;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (inQ) {
-      if (ch === '"') {
-        if (text[i + 1] === '"') { cur += '"'; i++; }
-        else inQ = false;
-      } else cur += ch;
-    } else {
-      if (ch === '"') inQ = true;
-      else if (ch === ",") { row.push(cur); cur = ""; }
-      else if (ch === "\n") { row.push(cur.replace(/\r$/, "")); if (row.length > 1 || row[0] !== "") rows.push(row); row = []; cur = ""; }
-      else cur += ch;
-    }
+  let row=[], cur="", inQ=false, endQ=false;
+  const finish=()=>{row.push(cur);cur="";endQ=false;};
+  text=text.replace(/^\uFEFF/,"");
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(inQ){
+      if(ch!=='"') cur+=ch;
+      else if(text[i+1]==='"'){cur+='"'; i++;}
+      else {inQ=false; endQ=true;}
+    } else if(ch===",") finish();
+    else if(ch==="\n" || ch==="\r"){
+      if(cur.length || row.length || endQ){finish(); rows.push(row);row=[];}
+      if(ch==="\r" && text[i+1]==="\n")i++;
+    } else if(endQ)throw Error("Text following a closing quote at record "+(rows.length+1));
+    else if(ch==='"' && !cur.length)inQ=true;
+    else if(ch==='"')throw Error("Unexpected quote at record "+(rows.length+1));
+    else cur+=ch;
   }
-  if (cur.length || row.length) { row.push(cur.replace(/\r$/, "")); rows.push(row); }
-  if (!rows.length) return { headers: [], data: [] };
-  const headers = rows[0].map(h => h.trim());
-  const data = rows.slice(1).map(r => {
-    const obj = {};
-    for (let j = 0; j < headers.length; j++) obj[headers[j]] = r[j] !== undefined ? r[j] : "";
+  if(inQ)throw Error("Unclosed quotation at record "+(rows.length+1));
+  if(cur.length || row.length || endQ){finish();rows.push(row);}
+  if(!rows.length)throw Error("No headers");
+  const headers=rows[0].map(h=>h.trim());
+  if(headers.includes("") || new Set(headers).size!==headers.length)throw Error("Empty or duplicate header");
+  const data=rows.slice(1).map((r,i)=>{
+    if(r.length!==headers.length)throw Error("Unexpected field count at record "+(i+2));
+    const obj=Object.create(null);
+    for(let j=0;j<headers.length;j++)obj[headers[j]]=r[j];
     return obj;
   });
-  return { headers, data };
+  return {headers,data};
 }
 
 const state = { headers: [], rows: [], filtered: [], page: 0, pageSize: 50, sortCol: "", sortAsc: true };
@@ -636,54 +648,76 @@ dz.addEventListener("dragleave", () => dz.classList.remove("drag"));
 dz.addEventListener("drop", e => { e.preventDefault(); dz.classList.remove("drag"); if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]); });
 inp.addEventListener("change", () => { if (inp.files[0]) loadFile(inp.files[0]); });
 
-function loadFile(file) {
-  const reader = new FileReader();
-  reader.onload = ev => {
-    const parsed = parseCSV(String(ev.target.result || ""));
-    state.headers = parsed.headers;
-    state.rows = parsed.data;
-    state.page = 0;
+const el=id=>document.getElementById(id);
+let reading=0;
+dz.addEventListener("keydown",ev=>{
+  if(ev.key==="Enter" || ev.key===" "){ev.preventDefault();inp.click();}
+});
+el("colPage").addEventListener("change",()=>renderPage());
+async function loadFile(file) {
+  const ticket=++reading;
+  inp.value="";
+  Object.assign(state,{page:0,rows:[],filtered:[],headers:[],sortCol:"",sortAsc:true,bucketCounts:{}});
+  for(const id of ["expControls","expTableWrap","expPager","cvBuckets"])el(id).style.display="none";
+  for(const id of ["expStats","expHygiene","colPage","expBucket","pgInfo"])el(id).replaceChildren();
+  el("expTable").tHead.replaceChildren();
+  el("expTable").tBodies[0].replaceChildren();
+  el("expSearch").value="";
+  el("fileStatus").textContent="Reading "+file.name;
+  try {
+    const raw=await file.arrayBuffer();
+    if(ticket!==reading)return;
+    const parsed=parseCSV(new TextDecoder("utf-8",{fatal:true}).decode(raw));
+    state.headers=parsed.headers; state.rows=parsed.data;
     runHygieneAndUI(file.name);
-  };
-  reader.readAsText(file, "utf-8");
+    el("fileStatus").textContent="";
+  } catch(e) {
+    if(ticket!==reading)return;
+    el("fileStatus").textContent=el("expHygiene").textContent="CSV error · "+file.name+" · "+e.message;
+  }
 }
 
 function runHygieneAndUI(fname) {
-  const rows = state.rows, hdr = state.headers;
-  const sidCol = hdr.find(h => h.toLowerCase() === "source_id") || "";
-  const bktCol = hdr.find(h => h.toLowerCase().includes("bucket")) || "";
-  let badId = 0, negProb = 0, naKept = 0, zeroP = 0;
-  const bCounts = {};
-  for (const r of rows) {
-    if (sidCol) {
-      const s = String(r[sidCol] || "").trim();
-      if (s && (!/^\d{15,20}$/.test(s) || /e\+/i.test(s))) badId++;
+  const rows=state.rows,hdr=state.headers;
+  const sidCol=hdr.find(h=>h.toLowerCase()==="source_id");
+  const bktCol=hdr.find(h=>h.toLowerCase().includes("bucket"));
+  const fap=hdr.filter(h=>/perm_fap|mc_fap_est|perm_p(?:_|$)|p_value/i.test(h));
+  const prob=hdr.filter(h=>/_prob$/i.test(h));
+  const bCounts=Object.create(null);
+  let badId=0,negProb=0,naKept=0,zeroP=0;
+  for(const row of rows) {
+    if(sidCol){
+      const s=row[sidCol].trim();
+      if(!/^\d{1,19}$/.test(s) || /^0+$/.test(s) || (s.length===19 && s>"9223372036854775807"))badId++;
     }
-    for (const h of hdr) {
-      const v = String(r[h] || "").trim();
-      if (v === "NA") naKept++;
-      if (h.toLowerCase().endsWith("_prob") && v === "-1.0") negProb++;
-      if ((h.toLowerCase().includes("perm_p") || h.toLowerCase().includes("p_value")) && (v === "0" || v === "0.0")) zeroP++;
-    }
-    if (bktCol) {
-      const b = r[bktCol] || "(empty)";
-      bCounts[b] = (bCounts[b] || 0) + 1;
-    }
+    for(const h of hdr){const v=row[h].trim();if(v === "NA")naKept++;}
+    for(const h of prob)if(Number(row[h])===-1)negProb++;
+    for(const h of fap)if(row[h].trim()!=="" && Number(row[h])===0)zeroP++;
+    if(bktCol){const b=row[bktCol] || "(empty)"; bCounts[b]=(bCounts[b]||0)+1;}
   }
-  document.getElementById("expStats").innerHTML =
-    `<div class="kpi"><div class="val">${rows.length.toLocaleString()}</div><div class="lbl">${fname} rows</div></div>` +
-    `<div class="kpi"><div class="val">${hdr.length}</div><div class="lbl">Columns</div></div>` +
-    `<div class="kpi"><div class="val" style="color:${badId ? 'var(--bad)' : 'var(--ok)'}">${badId}</div><div class="lbl">Corrupt source_id</div></div>` +
-    `<div class="kpi"><div class="val" style="color:${negProb ? 'var(--bad)' : 'var(--ok)'}">${negProb}</div><div class="lbl">-1.0 Sentinel probs</div></div>` +
-    `<div class="kpi"><div class="val">${naKept}</div><div class="lbl">"NA" preserved (Trap #13)</div></div>`;
-
-  const sel = document.getElementById("expBucket");
-  sel.innerHTML = '<option value="">All buckets</option>' + Object.keys(bCounts).sort().map(b => `<option value="${b}">${b} (${bCounts[b]})</option>`).join("");
-  document.getElementById("expControls").style.display = "flex";
-  document.getElementById("expTableWrap").style.display = "block";
-  document.getElementById("expPager").style.display = "flex";
-  document.getElementById("expHygiene").innerHTML = zeroP ? `<span class="badge b-warn">${zeroP} exact 0.0 MC p-values</span>` : `<span class="badge b-ok">Hygiene clean</span>`;
-  state.bucketCounts = bCounts;
+  for(const [val,label] of [[rows.length.toLocaleString(),fname+" rows"],[hdr.length,"Columns"],
+      [badId,sidCol?"Missing or malformed IDs":"No source_id field"],[negProb,"−1 probability sentinels"],[naKept,'"NA" preserved']]){
+    const box=document.createElement("div");box.className="kpi";
+    for(const [cl,txt] of [["val",val],["lbl",label]]){
+      const node=document.createElement("div");node.className=cl;node.textContent=txt;box.append(node);
+    }
+    el("expStats").append(box);
+  }
+  const sel=el("expBucket");
+  sel.add(new Option("All buckets",""));
+  for(const b of Object.keys(bCounts).sort())sel.add(new Option(b+" ("+bCounts[b]+")",b));
+  for(let i=0;i<hdr.length;i+=14)el("colPage").add(new Option("Columns "+(i+1)+"–"+Math.min(i+14,hdr.length),String(i)));
+  const warnings=[];
+  if(!sidCol)warnings.push("source_id unavailable");
+  if(badId)warnings.push(badId+" missing or malformed IDs");
+  if(zeroP)warnings.push(zeroP+" zero p/FAP cells");
+  if(negProb)warnings.push(negProb+" sentinel cells");
+  el("expHygiene").textContent=(warnings.join(" · ") || "No warnings in selected checks")+" · "+fap.length+" p/FAP fields checked";
+  el("expHygiene").style.color=warnings.length?"var(--warn)":"var(--muted)";
+  el("expControls").style.display="flex";
+  el("expTableWrap").style.display="block";
+  el("expPager").style.display="flex";
+  state.bucketCounts=bCounts;
   drawBucketChart();
   applyFilter();
 }
@@ -720,7 +754,7 @@ function applyFilter() {
   const b = document.getElementById("expBucket").value;
   const bktCol = state.headers.find(h => h.toLowerCase().includes("bucket")) || "";
   state.filtered = state.rows.filter(r => {
-    if (b && bktCol && r[bktCol] !== b) return false;
+    if (b && bktCol && (r[bktCol] || "(empty)") !== b) return false;
     if (q) {
       for (const h of state.headers) {
         if (String(r[h] || "").toLowerCase().includes(q)) return true;
@@ -729,21 +763,28 @@ function applyFilter() {
     }
     return true;
   });
-  state.page = 0;
+  state.page = 0; state.sortCol="";
   renderPage();
 }
 
 function renderPage() {
-  const cols = state.headers.slice(0, 14);
-  const thead = document.querySelector("#expTable thead");
-  const tbody = document.querySelector("#expTable tbody");
-  thead.innerHTML = "<tr>" + cols.map(c => `<th data-c="${c}">${c}</th>`).join("") + "</tr>";
-  const st = state.page * state.pageSize;
-  const slice = state.filtered.slice(st, st + state.pageSize);
-  tbody.innerHTML = slice.map(r => "<tr>" + cols.map(c => {
-    const v = String(r[c] === undefined ? "" : r[c]);
-    return `<td class="${c.toLowerCase().includes('id') ? 'mono' : ''}">${v.replace(/</g,"&lt;")}</td>`;
-  }).join("") + "</tr>").join("");
+  const offset=Number(el("colPage").value);
+  const cols=state.headers.slice(offset,offset+14);
+  const sid=state.headers.find(h=>h.toLowerCase()==="source_id");
+  if(sid && !cols.includes(sid))cols.unshift(sid);
+  const thead=el("expTable").tHead,tbody=el("expTable").tBodies[0];
+  thead.replaceChildren();tbody.replaceChildren();
+  const head=thead.insertRow();
+  for(const c of cols){
+    const th=document.createElement("th");th.dataset.c=c;th.textContent=c;head.append(th);
+  }
+  const start=state.page*state.pageSize;
+  for(const r of state.filtered.slice(start,start+state.pageSize)){
+    const row=tbody.insertRow();
+    for(const c of cols){
+      const cell=row.insertCell();cell.textContent=r[c];if(/id$/i.test(c))cell.className="mono";
+    }
+  }
   const pages = Math.max(1, Math.ceil(state.filtered.length / state.pageSize));
   document.getElementById("pgInfo").textContent = `Page ${state.page + 1} / ${pages} (${state.filtered.length.toLocaleString()} rows)`;
   thead.querySelectorAll("th").forEach(th => {
@@ -753,7 +794,11 @@ function renderPage() {
       state.sortCol = c;
       state.filtered.sort((a, b) => {
         const av = String(a[c] || ""), bv = String(b[c] || "");
-        return state.sortAsc ? av.localeCompare(bv, undefined, { numeric: true }) : bv.localeCompare(av, undefined, { numeric: true });
+        const number=v=>v.trim()!=="" && Number.isFinite(Number(v));
+        const diff= /id$/i.test(c) ? av.localeCompare(bv, "en", {numeric:true}) :
+          number(av) && number(bv) ? Number(av)-Number(bv) :
+          number(av)!==number(bv) ? (number(av)?-1:1) : av.localeCompare(bv);
+        return state.sortAsc ? diff : -diff;
       });
       renderPage();
     };
