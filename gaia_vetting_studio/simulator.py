@@ -34,7 +34,7 @@ from gaia_vetting import (
 
 @dataclass(frozen=True)
 class TrapPreset:
-    """Interactive preset illustrating one empirical cross-survey trap (#1–#23)."""
+    """Interactive preset illustrating one empirical cross-survey trap (#1–#25)."""
 
     trap_number: int
     slug: str
@@ -54,15 +54,6 @@ ALL_STUDIO_TRAPS: tuple[TrapPreset, ...] = tuple(
         recommended_fix=t.fix_summary,
     )
     for t in TRAPS_REGISTRY
-) + (
-    TrapPreset(
-        trap_number=23,
-        slug="trap_23",
-        title="ORBITAL_M1 prior fluxratio_lower, missing SB1 wobble & ZAMS glare floor",
-        surveys=("Gaia DR4", "ZTF DR", "NEOWISE-R"),
-        short_description="C023: 1,891 ORBITAL_M1 rows with m2_lower ≥ 1.2 solar masses, missing fluxratio and fluxratio_lower > 0.05, including Gaia-BH5.",
-        recommended_fix="Never veto on NaN fluxratio; require SNR>=3 & F>0.05; enforce ZAMS(m1_lower) floor & SB1 wobble check",
-    ),
 )
 
 
@@ -84,17 +75,17 @@ class SimulationResult:
 
 
 def list_presets() -> list[TrapPreset]:
-    """Return all 23 trap presets (Traps #1–#22 from ``gaia_vetting`` + #23 is a Studio example)."""
+    """Return all 25 trap presets (Traps #1–#25 from ``gaia_vetting``)."""
     return list(ALL_STUDIO_TRAPS)
 
 
 def get_preset(trap_number: int) -> TrapPreset:
-    """Return the :class:`TrapPreset` for ``trap_number`` (``1``–``23``)."""
+    """Return the :class:`TrapPreset` for ``trap_number`` (``1``–``25``)."""
     n = int(trap_number)
     for p in ALL_STUDIO_TRAPS:
         if p.trap_number == n:
             return p
-    raise KeyError(f"Unknown trap preset {trap_number!r} (expected 1..23)")
+    raise KeyError(f"Unknown trap preset {trap_number!r} (expected 1..{len(ALL_STUDIO_TRAPS)})")
 
 
 def simulate_light_curve(

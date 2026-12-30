@@ -28,11 +28,11 @@ INDEX_HTML = STUDIO_ROOT / "index.html"
 
 
 # --- Trap Registry & Presets ---
-def test_all_23_traps_registered() -> None:
+def test_all_25_traps_registered() -> None:
     presets = list_presets()
-    assert len(presets) == 23
-    assert [p.trap_number for p in presets] == list(range(1, 24))
-    assert len(ALL_STUDIO_TRAPS) == 23
+    assert len(presets) == 25
+    assert [p.trap_number for p in presets] == list(range(1, 26))
+    assert len(ALL_STUDIO_TRAPS) == 25
 
 
 def test_get_preset_valid_and_invalid() -> None:
@@ -40,6 +40,8 @@ def test_get_preset_valid_and_invalid() -> None:
     assert "lunar" in p14.title.lower() or "1.0726" in p14.title
     p23 = get_preset(23)
     assert "ORBITAL_M1" in p23.title
+    p25 = get_preset(25)
+    assert "tidal" in p25.title.lower() or "clrcoeff" in p25.title.lower()
     with pytest.raises(KeyError):
         get_preset(99)
 
@@ -133,7 +135,7 @@ def test_cli_list_traps(capsys: pytest.CaptureFixture[str]) -> None:
     rc = cli_main(["list-traps"])
     assert rc == 0
     out = capsys.readouterr().out
-    assert "Trap #01:" in out and "Trap #23:" in out
+    assert "Trap #01:" in out and "Trap #25:" in out
 
 
 def test_cli_simulate_json(capsys: pytest.CaptureFixture[str]) -> None:
@@ -178,7 +180,8 @@ def test_index_html_has_rfc4180_parser_mulberry32_and_pagination() -> None:
     assert '!/^\\d{1,19}$/.test(s)' in txt
 
 
-def test_index_html_all_23_traps_embedded() -> None:
+def test_index_html_all_25_traps_embedded() -> None:
     txt = INDEX_HTML.read_text(encoding="utf-8")
-    for n in range(1, 24):
+    for n in range(1, 26):
         assert f"[{n}," in txt, f"Trap #{n} missing from index.html"
+    assert "badSecId" in txt

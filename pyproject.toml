@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gaia-vetting-studio"
-version = "1.1.0"
-description = "7-scenario simulator, 23-trap atlas and offline HTML5/Canvas forensic CSV explorer for Gaia DR3/DR4, ZTF DR, and WISE/NEOWISE-R"
+version = "1.2.0"
+description = "7-scenario simulator, 25-trap atlas and offline HTML5/Canvas forensic CSV explorer for Gaia DR3/DR4, ZTF DR, and WISE/NEOWISE-R"
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
@@ -13,7 +13,7 @@ authors = [
   { name = "Luis Bustabad Alonso" },
 ]
 dependencies = [
-  "gaia-vetting>=1.0.0",
+  "gaia-vetting>=1.2.0",
   "numpy>=1.26",
   "pandas>=2.1",
   "astropy>=6.0",

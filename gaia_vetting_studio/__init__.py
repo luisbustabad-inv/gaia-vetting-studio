@@ -1,8 +1,8 @@
-"""``gaia_vetting_studio``: Offline 23-trap light-curve simulator & forensic explorer."""
+"""``gaia_vetting_studio``: Offline 25-trap light-curve simulator & forensic explorer."""
 
 from __future__ import annotations
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 
 from .simulator import (
     ALL_STUDIO_TRAPS,
